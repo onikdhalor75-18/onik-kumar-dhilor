@@ -1,1 +1,57 @@
 
+name: Build ONIK KUMAR DHILOR APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Place app source and generate Android project files
+        run: |
+          mkdir -p lib
+          cp main.dart lib/main.dart
+          flutter create . --platforms android --org com.onikdhilor --project-name deutsch_ai_tutor
+
+      - name: Set Android app display name and microphone permissions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          s = s.replace("<application", '<uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <uses-permission android:name="android.permission.INTERNET"/>\n    <application', 1)
+          s = s.replace('android:label="deutsch_ai_tutor"', 'android:label="ONIK KUMAR DHILOR"')
+          p.write_text(s)
+          PY
+
+      - name: Install packages
+        run: flutter pub get
+
+      - name: Build APK
+        run: flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ONIK-KUMAR-DHILOR-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
